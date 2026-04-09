@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Statistik Shooter - Ketapel Matematika | SMA Kelas 12</title>
+    <!-- Bootstrap 5 + Icons + Fonts -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: linear-gradient(135deg, #1e3c2c, #0a2f1f);
+            font-family: 'Quicksand', sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+            position: relative;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.1;
+            z-index: -2;
+            pointer-events: none;
+        }
+        .stat-ornament {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            font-size: 130px;
+            opacity: 0.25;
+            pointer-events: none;
+            z-index: -1;
+            text-shadow: 0 0 10px gold;
+            transform: rotate(-10deg);
+        }
+        .stat-ornament-right {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 100px;
+            opacity: 0.2;
+            pointer-events: none;
+            z-index: -1;
+            transform: rotate(15deg);
+        }
+        .game-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            border-radius: 70px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.5);
+            padding: 20px;
+            border: 1px solid rgba(255,215,0,0.6);
+        }
+        .canvas-holder {
+            background: radial-gradient(circle at 20% 30%, #296b3e, #0f3a20);
+            border-radius: 56px;
+            padding: 15px;
+            box-shadow: inset 0 0 20px #00000055, 0 12px 25px black;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background: radial-gradient(circle at 30% 20%, #c8e6d0, #9ac0a0);
+            border-radius: 48px;
+            cursor: grab;
+            width: 100%;
+            height: auto;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            border: 3px solid #ffd966;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .stats-panel {
+            background: #221c0ee0;
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            padding: 10px 20px;
+            color: white;
+            text-shadow: 1px 1px 0 #2a4b1a;
+            font-weight: bold;
+            border: 1px solid #ffc857;
+        }
+        .stat-card {
+            background: #00000077;
+            border-radius: 50px;
+            padding: 5px 20px;
+            text-align: center;
+            backdrop-filter: blur(4px);
+        }
+        .btn-fancy {
+            background: linear-gradient(100deg, #ffb347, #ffdd77);
+            border: none;
+            font-weight: 800;
+            padding: 8px 25px;
+            border-radius: 60px;
+            color: #2c1e0a;
+            box-shadow: 0 5px 0 #b86f1a;
+            transition: 0.05s linear;
+        }
+        .btn-fancy:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #b86f1a;
+        }
+        .level-badge {
+            background: #f0bc6e;
+            color: #2f2105;
+            border-radius: 100px;
+            padding: 5px 20px;
+            font-weight: 800;
+        }
+        #questionText {
+            background: #0b2a1ae0;
+            border-radius: 60px;
+            padding: 12px 24px;
+            font-weight: 600;
+            font-size: 1.2rem;
+            border-left: 8px solid #ffc107;
+            backdrop-filter: blur(5px);
+        }
+        .welcome-highlight {
+            background: linear-gradient(120deg, #ffd966, #ffb347);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: none;
+            font-weight: 800;
+        }
+        @media (max-width: 700px) {
+            .stat-card { padding: 3px 12px; font-size: 0.8rem; }
+            #questionText { font-size: 0.9rem; padding: 8px 16px; }
+            .btn-fancy { padding: 5px 18px; font-size: 0.8rem; }
+            .stat-ornament, .stat-ornament-right { font-size: 70px; }
+        }
+        .hitpoint i {
+            color: #ff7777;
+            filter: drop-shadow(0 0 2px red);
+        }
+        .game-overlay {
+            position: fixed;
+            top:0;left:0;width:100%;height:100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+        }
+        .game-message-card {
+            background: #fff4e0;
+            border-radius: 60px;
+            padding: 30px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 20px 30px black;
+        }
+        .drag-line {
+            stroke: #f9e0a0;
+            stroke-width: 5;
+            stroke-dasharray: 6 8;
+            filter: drop-shadow(0 0 3px orange);
+        }
+        .level-active {
+            transform: scale(1.05);
+            box-shadow: 0 0 0 3px gold, 0 5px 0 #b86f1a;
+            background: linear-gradient(100deg, #ffcc66, #ffeeaa);
+        }
+        .rule-list {
+            text-align: left;
+            font-size: 0.95rem;
+        }
+        .identity-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+<div class="stat-ornament">⚖️ 📊 ⚖️</div>
+<div class="stat-ornament-right">📈 📉 ⚖️</div>
+<div class="game-container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center stats-panel mb-3">
+        <div class="d-flex gap-3 flex-wrap">
+            <div class="stat-card"><i class="fas fa-trophy"></i> SKOR: <span id="scoreValue">0</span></div>
+            <div class="stat-card hitpoint"><i class="fas fa-heartbeat"></i> NYAWA: <span id="hpValue">0</span></div>
+            <div class="stat-card"><i class="fas fa-hourglass-half"></i> ⏱️ <span id="timerDisplay">03:00</span></div>
+        </div>
+        <div class="d-flex gap-2">
+            <span class="level-badge"><i class="fas fa-chart-simple"></i> LEVEL: <span id="levelName">-</span></span>
+            <button class="btn btn-sm btn-fancy" id="aboutBtn"><i class="fas fa-users"></i> Identitas</button>
+            <button class="btn btn-sm btn-fancy" id="rulesBtn"><i class="fas fa-book-open"></i> Aturan Main</button>
+        </div>
+    </div>
+    
+    <div class="d-flex justify-content-between align-items-center flex-wrap mb-3 gap-2">
+        <div id="questionText" class="flex-grow-1 text-white">
+            <i class="fas fa-graduation-cap"></i> 
+            <span id="questionLabel">✨ SELAMAT DATANG DI STATISTIK SHOOTER! ✨<br> Pilih level & klik MULAI GAME untuk bermain</span>
+        </div>
+        <div class="stat-card"><i class="fas fa-list"></i> Soal: <span id="qCounter">0</span>/<span id="totalQ">10</span></div>
+    </div>
+    
+    <div class="canvas-holder">
+        <canvas id="gameCanvas" width="1100" height="550" style="width:100%; height:auto; max-width:1100px; aspect-ratio:1100/550"></canvas>
+    </div>
+    
+    <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
+        <div class="btn-group gap-2" role="group">
+            <button class="btn btn-fancy levelSelect" data-level="easy" id="btnEasy"><i class="fas fa-leaf"></i> MUDAH</button>
+            <button class="btn btn-fancy levelSelect" data-level="medium" id="btnMedium"><i class="fas fa-chart-line"></i> SEDANG</button>
+            <button class="btn btn-fancy levelSelect" data-level="hard" id="btnHard"><i class="fas fa-fire"></i> SULIT</button>
+        </div>
+        <button id="startGameBtn" class="btn btn-fancy"><i class="fas fa-play"></i> MULAI GAME</button>
+        <button id="resetGameBtn" class="btn btn-fancy"><i class="fas fa-arrows-rotate"></i> RESET</button>
+    </div>
+    <div class="text-center text-warning mt-2 small fw-bold"><i class="fas fa-hand-peace"></i> TARIK KETAPEL (klik & drag ke belakang) lalu lepas untuk menembak!</div>
+</div>
+
+<!-- Audio SFX online -->
+<audio id="correctSound" preload="auto" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3"></audio>
+<audio id="wrongSound" preload="auto" src="https://www.soundjay.com/button/button-09.mp3"></audio>
+<audio id="missSound" preload="auto" src="https://www.soundjay.com/button/button-10.mp3"></audio>
+<audio id="shootSound" preload="auto" src="https://www.soundjay.com/button/button-15.mp3"></audio>
+<audio id="gameoverSound" preload="auto" src="https://www.soundjay.com/misc/sounds/fail-buzzer-01.mp3"></audio>
+<audio id="bounceSound" preload="auto" src="https://www.soundjay.com/button/button-11.mp3"></audio>
+
+<!-- Background Video (bubbles) sebagai hiasan -->
+<video autoplay muted loop playsinline style="position:fixed; right:0; bottom:0; min-width:100%; min-height:100%; z-index:-3; object-fit: cover; opacity:0.15; pointer-events:none;">
+    <source src="https://assets.mixkit.co/videos/preview/mixkit-colorful-bubbles-underwater-3285-large.mp4" type="video/mp4">
+</video>
+
+<!-- Modal Identitas (baru sesuai permintaan) -->
+<div class="modal fade" id="aboutModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-warning-subtle rounded-5 border-0">
+            <div class="modal-header border-0 bg-dark bg-opacity-10 rounded-top-5">
+                <h5 class="modal-title fw-bold"><i class="fas fa-id-card"></i> Kelas 12 SMA - Kelompok Statistika</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <i class="fas fa-chalkboard-user fa-3x mb-2 text-success"></i>
+                <p class="fw-bold">Game Edukasi Statistika - Ketapel Matematika</p>
+                <hr>
+                <div class="text-start d-inline-block w-100">
+                    <p class="mb-1"><strong>👥 Anggota Kelompok:</strong></p>
+                    <ul class="list-unstyled ms-3 identity-name">
+                        <li><i class="fas fa-user-graduate text-primary me-2"></i> Ifka Aulia Maghfiroh – 240210101046</li>
+                        <li><i class="fas fa-user-graduate text-primary me-2"></i> Umi Toriqotul Hidayah – 240210101047</li>
+                        <li><i class="fas fa-user-graduate text-primary me-2"></i> Anissatus Sholekha – 240210101082</li>
+                        <li><i class="fas fa-user-graduate text-primary me-2"></i> Yusuf Alwan Murtadlo – 240210101157</li>
+                        <li><i class="fas fa-user-graduate text-primary me-2"></i> Althaf Alfikri – 240210101157</li>
+                    </ul>
+                    <hr>
+                    <p class="mb-0"><i class="fas fa-university"></i> <strong>Pendidikan Matematika</strong><br>
+                    Fakultas Keguruan dan Ilmu Pendidikan<br>
+                    Universitas Jember</p>
+                </div>
+                <hr>
+                <small class="text-muted">📐 Statistika menyenangkan dengan ketapel matematika | SMA Kelas 12</small>
+            </div>
+            <div class="modal-footer border-0 justify-content-center">
+                <button class="btn btn-fancy" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Aturan Main -->
+<div class="modal fade" id="rulesModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-light rounded-5 border-0">
+            <div class="modal-header bg-warning bg-opacity-25 border-0">
+                <h5 class="modal-title fw-bold"><i class="fas fa-gamepad"></i> 📖 Aturan & Cara Bermain</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="rule-list">
+                    <p><i class="fas fa-crosshairs text-danger"></i> <strong>TUJUAN:</strong> Jawab soal statistika (Mean/Median/Modus) dengan menembak bola yang berisi jawaban BENAR.</p>
+                    <p><i class="fas fa-hand-peace text-success"></i> <strong>CARA MENEMBAK:</strong> Klik dan tahan pada area ketapel (lingkaran coklat), tarik ke belakang, lalu lepas untuk melontarkan peluru.</p>
+                    <p><i class="fas fa-chart-line"></i> <strong>PANTULAN & KECEPATAN:</strong> Peluru yang mengenai dinding samping (kiri/kanan) atau batas atas akan <strong>MEMANTUL</strong> dan <strong>KECEPATANNYA BERTAMBAH</strong> setiap kali memantul. Semakin sering memantul, semakin cepat dan sulit dikendalikan! Jika peluru jatuh ke bawah (batas bawah layar), nyawa akan berkurang.</p>
+                    <p><i class="fas fa-heartbeat text-danger"></i> <strong>NYAWA:</strong> Setiap kali peluru meleset (jatuh bawah) atau mengenai jawaban SALAH, nyawa berkurang 1. Nyawa awal = 5 (semua level sama).</p>
+                    <p><i class="fas fa-star text-warning"></i> <strong>SKOR & SOAL:</strong> Setiap jawaban benar akan mendapat 1 poin dan lanjut ke soal berikutnya. Total 10 soal. Jika nyawa habis atau waktu habis (3 menit), game over.</p>
+                    <p><i class="fas fa-chart-simple"></i> <strong>LEVEL:</strong> Mudah (10 bola jawaban), Sedang (13 bola), Sulit (15 bola). Jumlah bola mempengaruhi kesulitan menemukan jawaban benar.</p>
+                    <p class="mb-0"><i class="fas fa-lightbulb text-info"></i> <strong>TIPS:</strong> Manfaatkan pantulan untuk menjangkau bola yang terhalang! Semakin cepat peluru, semakin sulit dikendalikan – bidik dengan hati-hati.</p>
+                </div>
+            </div>
+            <div class="modal-footer border-0 justify-content-center">
+                <button class="btn btn-fancy" data-bs-dismiss="modal">Siap Bermain!</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ---------- KONFIGURASI CANVAS ----------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 1100;
+    canvas.height = 550;
+    
+    // Global state
+    let gameActive = false;
+    let currentLevel = "medium";
+    let hp = 5;          
+    let score = 0;
+    let timeLeft = 180;
+    let timerInterval = null;
+    let questionsList = [];
+    let currentQIndex = 0;
+    let currentQuestionObj = null;
+    let bubbles = [];          
+    let correctAnswerText = "";
+    
+    // Slingshot mechanics
+    let dragging = false;
+    let dragPoint = { x: 0, y: 0 };
+    let projectile = {
+        active: false,
+        x: 0, y: 0,
+        vx: 0, vy: 0,
+        radius: 16
+    };
+    let canShoot = true;
+    let hasHit = false;
+    
+    const cannonX = canvas.width / 2;
+    const cannonY = canvas.height - 60;
+    const maxDragDistance = 85;
+    const baseSpeed = 11;
+    const BUBBLE_RADIUS = 42;
+    
+    function playBounceSound() {
+        const bounceAudio = document.getElementById('bounceSound');
+        if(bounceAudio) {
+            bounceAudio.currentTime = 0;
+            bounceAudio.play().catch(e=>console.log("bounce sound error"));
+        }
+    }
+    
+    function getBubbleCountByLevel() {
+        if(currentLevel === "easy") return 10;
+        if(currentLevel === "medium") return 13;
+        return 15;
+    }
+    
+    // BANK SOAL STATISTIKA
+    const questionBank = [
+        { text: "Data: 4, 6, 8, 10, 12. Mean = ?", answer: 8 },
+        { text: "Data: 7, 9, 11, 13, 15. Median = ?", answer: 11 },
+        { text: "Modus dari 5, 7, 7, 9, 10, 7, 8 adalah?", answer: 7 },
+        { text: "Rata-rata 3, 5, 7, 9, 11 = ?", answer: 7 },
+        { text: "Median dari 22, 24, 26, 28, 30, 32 = ?", answer: 27 },
+        { text: "Modus data: 2, 3, 5, 3, 4, 3, 6, 7 = ?", answer: 3 },
+        { text: "Mean 10, 20, 30, 40, 50 = ?", answer: 30 },
+        { text: "Median 5, 9, 12, 15, 18, 21 = ?", answer: 13.5 },
+        { text: "Modus 8, 12, 8, 14, 16, 8, 10 = ?", answer: 8 },
+        { text: "Rata-rata 85, 90, 78, 92, 80 = ?", answer: 85 },
+        { text: "Median 14, 17, 19, 22, 25, 28 = ?", answer: 20.5 },
+        { text: "Modus 42,45,42,48,50,42,55 = ?", answer: 42 },
+        { text: "Mean 100,200,300,400,500 = ?", answer: 300 },
+        { text: "Median 3,8,13,18,23,28 = ?", answer: 15.5 },
+        { text: "Modus 17,22,22,29,22,31,35 = ?", answer: 22 }
+    ];
+    
+    function generateQuestions(total = 10) {
+        let shuffled = [...questionBank];
+        for(let i=shuffled.length-1;i>0;i--){
+            const j = Math.floor(Math.random()*(i+1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled.slice(0,total);
+    }
+    
+    function generateManyOptions(correctAns, totalOptions) {
+        let options = new Set();
+        options.add(correctAns);
+        let num = typeof correctAns === 'number' ? correctAns : parseFloat(correctAns);
+        let candidates = [];
+        for(let i = -7; i <= 7; i++) {
+            if(i !== 0) {
+                let val = num + i;
+                if(val > 0 && typeof val === 'number') candidates.push(val);
+            }
+        }
+        candidates.push(num+8, num-8, num+9, num-9);
+        candidates = [...new Set(candidates.filter(v => v !== num && v > 0))];
+        while(options.size < totalOptions && candidates.length) {
+            options.add(candidates.shift());
+        }
+        while(options.size < totalOptions) options.add(num + options.size);
+        let optsArray = Array.from(options);
+        for(let i=optsArray.length-1;i>0;i--){
+            const j = Math.floor(Math.random()*(i+1));
+            [optsArray[i], optsArray[j]] = [optsArray[j], optsArray[i]];
+        }
+        return optsArray.slice(0,totalOptions);
+    }
+    
+    const colorPalette = ["#FFB3BA", "#C5E99B", "#B5E3FF", "#FFD6A5", "#F9C7C2", "#C0E0FF", "#FDE2A2", "#D4B8D4", "#9EE6CF", "#FBC8B5", "#A0E7E5", "#FFC8A2", "#D4F1F9", "#FAC8CD", "#BAE1FF"];
+    
+    function generateBubblePositionsGrid(bubbleCount) {
+        let positions = [];
+        let cols = Math.min(6, bubbleCount);
+        let rows = Math.ceil(bubbleCount / cols);
+        let spacingX = (canvas.width - 180) / (cols-1);
+        if(cols === 1) spacingX = 0;
+        let baseY = 100;
+        let rowGap = 88;
+        let idx = 0;
+        for(let row = 0; row < rows; row++) {
+            let yOff = baseY + row * rowGap;
+            if(yOff > canvas.height - 180) yOff = canvas.height - 180;
+            let rowCols = (row === rows-1) ? bubbleCount - idx : cols;
+            let rowStartX = (canvas.width - (rowCols-1)*spacingX)/2;
+            for(let col = 0; col < rowCols; col++) {
+                let x = rowStartX + col * spacingX;
+                x = Math.min(canvas.width - BUBBLE_RADIUS - 10, Math.max(BUBBLE_RADIUS + 10, x));
+                positions.push({ x: x, y: yOff });
+                idx++;
+                if(idx >= bubbleCount) break;
+            }
+        }
+        return positions;
+    }
+    
+    function loadQuestionToBubbles(question, totalBubbles) {
+        const correctAns = question.answer;
+        correctAnswerText = correctAns.toString();
+        const optionsArray = generateManyOptions(correctAns, totalBubbles);
+        const positions = generateBubblePositionsGrid(optionsArray.length);
+        bubbles = [];
+        for(let i=0; i<optionsArray.length; i++) {
+            let isCor = (optionsArray[i].toString() === correctAnswerText);
+            let randomColor = colorPalette[i % colorPalette.length];
+            bubbles.push({
+                x: positions[i].x,
+                y: positions[i].y,
+                radius: BUBBLE_RADIUS,
+                text: optionsArray[i].toString(),
+                isCorrect: isCor,
+                color: randomColor
+            });
+        }
+    }
+    
+    function updateUI() {
+        document.getElementById('scoreValue').innerText = score;
+        document.getElementById('hpValue').innerHTML = `<i class="fas fa-heart"></i> ${hp}`;
+        let levelName = currentLevel === 'easy' ? 'MUDAH' : (currentLevel === 'medium' ? 'SEDANG' : 'SULIT');
+        document.getElementById('levelName').innerHTML = levelName;
+        document.getElementById('qCounter').innerText = currentQIndex+1;
+        document.getElementById('totalQ').innerText = questionsList.length;
+        if(currentQuestionObj) {
+            document.getElementById('questionLabel').innerHTML = currentQuestionObj.text;
+        } else {
+            document.getElementById('questionLabel').innerHTML = "✨ SELAMAT DATANG DI STATISTIK SHOOTER! ✨<br> Pilih level & klik MULAI GAME untuk bermain";
+        }
+    }
+    
+    function nextQuestion() {
+        if(!gameActive) return;
+        currentQIndex++;
+        if(currentQIndex >= questionsList.length) {
+            gameWin();
+            return;
+        }
+        currentQuestionObj = questionsList[currentQIndex];
+        const bubbleCount = getBubbleCountByLevel();
+        loadQuestionToBubbles(currentQuestionObj, bubbleCount);
+        updateUI();
+        resetProjectile();
+        drawCanvas();
+    }
+    
+    function gameWin() {
+        if(timerInterval) clearInterval(timerInterval);
+        gameActive = false;
+        showMessage("🎉 JUARA! 🎉", `Skor akhir: ${score} dari 10 soal. Hebat!`, true);
+    }
+    
+    function gameOver(reason = "Nyawa habis") {
+        if(!gameActive) return;
+        gameActive = false;
+        if(timerInterval) clearInterval(timerInterval);
+        document.getElementById('gameoverSound').play().catch(e=>{});
+        showMessage("💀 GAME OVER 💀", `${reason}. Skor: ${score}`, false);
+    }
+    
+    function showMessage(title, msg, isWin) {
+        let overlay = document.createElement('div');
+        overlay.className = 'game-overlay';
+        overlay.style.visibility = 'visible';
+        overlay.innerHTML = `<div class="game-message-card"><h2>${title}</h2><p>${msg}</p><button class="btn btn-fancy mt-2" id="closeOverlayBtn">Main Lagi</button></div>`;
+        document.body.appendChild(overlay);
+        document.getElementById('closeOverlayBtn').onclick = () => {
+            overlay.remove();
+            resetGameFull();
+        };
+    }
+    
+    function reduceHealth(reason = "miss") {
+        if(!gameActive) return;
+        hp--;
+        updateUI();
+        if(reason === "miss") document.getElementById('missSound').play().catch(e=>{});
+        else document.getElementById('wrongSound').play().catch(e=>{});
+        if(hp <= 0) {
+            gameOver("Nyawa habis!");
+        }
+    }
+    
+    function handleHitBubble(bubble) {
+        if(!gameActive) return;
+        hasHit = true;
+        if(bubble.isCorrect) {
+            document.getElementById('correctSound').play().catch(e=>{});
+            score++;
+            updateUI();
+            nextQuestion();
+        } else {
+            reduceHealth("wrong");
+            const index = bubbles.findIndex(b => b === bubble);
+            if(index !== -1) bubbles.splice(index,1);
+            if(bubbles.length === 0) {
+                gameOver("Tidak ada target tersisa");
+                return;
+            }
+        }
+        resetProjectile();
+        drawCanvas();
+    }
+    
+    // PANTULAN DINDING DENGAN PENAMBAHAN KECEPATAN
+    function updateProjectileWithBounce() {
+        if(!projectile.active) return;
+        
+        let newX = projectile.x + projectile.vx;
+        let newY = projectile.y + projectile.vy;
+        let bounced = false;
+        
+        // Batas kiri
+        if(newX - projectile.radius <= 0) {
+            newX = projectile.radius + 1;
+            projectile.vx = -projectile.vx * 1.05;
+            bounced = true;
+        }
+        // Batas kanan
+        if(newX + projectile.radius >= canvas.width) {
+            newX = canvas.width - projectile.radius - 1;
+            projectile.vx = -projectile.vx * 1.05;
+            bounced = true;
+        }
+        // Batas atas
+        if(newY - projectile.radius <= 0) {
+            newY = projectile.radius + 1;
+            projectile.vy = -projectile.vy * 1.05;
+            bounced = true;
+        }
+        // Batas bawah -> miss
+        if(newY + projectile.radius >= canvas.height) {
+            if(!hasHit && gameActive) {
+                reduceHealth("miss");
+            }
+            resetProjectile();
+            return;
+        }
+        
+        if(bounced) {
+            playBounceSound();
+            projectile.x = newX;
+            projectile.y = newY;
+        } else {
+            projectile.x = newX;
+            projectile.y = newY;
+        }
+        
+        // Tabrakan dengan bubble
+        for(let i=0; i<bubbles.length; i++) {
+            const b = bubbles[i];
+            const dist = Math.hypot(projectile.x - b.x, projectile.y - b.y);
+            if(dist < projectile.radius + b.radius) {
+                handleHitBubble(b);
+                return;
+            }
+        }
+    }
+    
+    const updateProjectile = updateProjectileWithBounce;
+    
+    function getCanvasCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        let clientX, clientY;
+        if(e.touches) {
+            clientX = e.touches[0].clientX;
+            clientY = e.touches[0].clientY;
+        } else {
+            clientX = e.clientX;
+            clientY = e.clientY;
+        }
+        let canvasX = (clientX - rect.left) * scaleX;
+        let canvasY = (clientY - rect.top) * scaleY;
+        canvasX = Math.min(canvas.width, Math.max(0, canvasX));
+        canvasY = Math.min(canvas.height, Math.max(0, canvasY));
+        return { mx: canvasX, my: canvasY };
+    }
+    
+    function startDrag(e) {
+        if(!gameActive || !canShoot) return;
+        e.preventDefault();
+        const { mx, my } = getCanvasCoords(e);
+        const distToCannon = Math.hypot(mx - cannonX, my - cannonY);
+        if(distToCannon < 50) {
+            dragging = true;
+            dragPoint.x = mx;
+            dragPoint.y = my;
+        }
+    }
+    
+    function onDrag(e) {
+        if(!dragging || !gameActive) return;
+        e.preventDefault();
+        const { mx, my } = getCanvasCoords(e);
+        dragPoint.x = mx;
+        dragPoint.y = my;
+        drawCanvas();
+    }
+    
+    function releaseDrag(e) {
+        if(!dragging || !gameActive || !canShoot) {
+            dragging = false;
+            return;
+        }
+        dragging = false;
+        let dx = cannonX - dragPoint.x;
+        let dy = cannonY - dragPoint.y;
+        let distance = Math.hypot(dx, dy);
+        if(distance > maxDragDistance) {
+            dx = dx * (maxDragDistance / distance);
+            dy = dy * (maxDragDistance / distance);
+            distance = maxDragDistance;
+        }
+        if(distance < 8) {
+            drawCanvas();
+            return;
+        }
+        let strength = Math.min(1, distance / maxDragDistance);
+        let speed = baseSpeed * (0.5 + strength * 0.8);
+        let angle = Math.atan2(dy, dx);
+        projectile.active = true;
+        projectile.x = cannonX;
+        projectile.y = cannonY;
+        projectile.vx = Math.cos(angle) * speed;
+        projectile.vy = Math.sin(angle) * speed;
+        canShoot = false;
+        hasHit = false;
+        document.getElementById('shootSound').play().catch(e=>{});
+        drawCanvas();
+    }
+    
+    function resetProjectile() {
+        projectile.active = false;
+        canShoot = true;
+        hasHit = false;
+    }
+    
+    function drawCanvas() {
+        if(!ctx) return;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        let grad = ctx.createLinearGradient(0,0,0,canvas.height);
+        grad.addColorStop(0,"#cbe6d4");
+        grad.addColorStop(1,"#9ac0a5");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        
+        for(let b of bubbles) {
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = "rgba(0,0,0,0.4)";
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.radius, 0, Math.PI*2);
+            let gradB = ctx.createRadialGradient(b.x-12, b.y-12, 8, b.x, b.y, b.radius);
+            gradB.addColorStop(0, b.color);
+            gradB.addColorStop(1, shadeColor(b.color, -30));
+            ctx.fillStyle = gradB;
+            ctx.fill();
+            ctx.strokeStyle = "#FFF9C4";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = "#1f2a0e";
+            ctx.font = `bold ${Math.floor(b.radius * 0.55)}px "Quicksand"`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(b.text, b.x, b.y);
+        }
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(cannonX, cannonY, 26, 0, Math.PI*2);
+        ctx.fillStyle = "#8B5A2B";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cannonX, cannonY, 20, 0, Math.PI*2);
+        ctx.fillStyle = "#D4A373";
+        ctx.fill();
+        ctx.fillStyle = "#5C3A1E";
+        ctx.beginPath();
+        ctx.ellipse(cannonX-4, cannonY-4, 6, 10, 0, 0, Math.PI*2);
+        ctx.fill();
+        
+        if(dragging && gameActive) {
+            let dx = dragPoint.x - cannonX;
+            let dy = dragPoint.y - cannonY;
+            let dist = Math.hypot(dx, dy);
+            let limitedDist = Math.min(dist, maxDragDistance);
+            let angle = Math.atan2(dy, dx);
+            let backX = cannonX + Math.cos(angle) * limitedDist;
+            let backY = cannonY + Math.sin(angle) * limitedDist;
+            ctx.beginPath();
+            ctx.moveTo(cannonX, cannonY);
+            ctx.lineTo(backX, backY);
+            ctx.strokeStyle = "#F4D03F";
+            ctx.lineWidth = 7;
+            ctx.setLineDash([8, 8]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(backX, backY, 16, 0, Math.PI*2);
+            ctx.fillStyle = "#FFE484aa";
+            ctx.fill();
+            ctx.fillStyle = "#CD8D2E";
+            ctx.beginPath();
+            ctx.arc(backX, backY, 10, 0, Math.PI*2);
+            ctx.fill();
+        }
+        if(projectile.active) {
+            ctx.beginPath();
+            ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI*2);
+            ctx.fillStyle = "#FFD966";
+            ctx.fill();
+            ctx.fillStyle = "#C97E2A";
+            ctx.beginPath();
+            ctx.arc(projectile.x, projectile.y, projectile.radius-5, 0, Math.PI*2);
+            ctx.fill();
+        }
+    }
+    
+    function shadeColor(col, percent) { return col; }
+    
+    function startTimer() {
+        if(timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if(!gameActive) return;
+            if(timeLeft <= 0) {
+                clearInterval(timerInterval);
+                gameActive = false;
+                showMessage("⏰ WAKTU HABIS!", `Skor: ${score}`, false);
+            } else {
+                timeLeft--;
+                let mins = Math.floor(timeLeft/60);
+                let secs = timeLeft % 60;
+                document.getElementById('timerDisplay').innerHTML = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                if(timeLeft <= 0 && gameActive) {
+                    gameActive = false;
+                    showMessage("⏰ WAKTU HABIS!", `Skor: ${score}`, false);
+                }
+            }
+        }, 1000);
+    }
+    
+    function initGame(level) {
+        if(timerInterval) clearInterval(timerInterval);
+        currentLevel = level;
+        hp = 5;
+        score = 0;
+        timeLeft = 180;
+        currentQIndex = 0;
+        questionsList = generateQuestions(10);
+        currentQuestionObj = questionsList[0];
+        const bubbleCount = getBubbleCountByLevel();
+        loadQuestionToBubbles(currentQuestionObj, bubbleCount);
+        gameActive = true;
+        canShoot = true;
+        hasHit = false;
+        resetProjectile();
+        updateUI();
+        startTimer();
+        drawCanvas();
+        dragging = false;
+    }
+    
+    function resetGameFull() {
+        if(timerInterval) clearInterval(timerInterval);
+        gameActive = false;
+        initGame(currentLevel);
+    }
+    
+    // Event Listeners
+    canvas.addEventListener('mousedown', startDrag);
+    window.addEventListener('mousemove', onDrag);
+    window.addEventListener('mouseup', releaseDrag);
+    canvas.addEventListener('touchstart', startDrag);
+    window.addEventListener('touchmove', (e) => { if(dragging) e.preventDefault(); onDrag(e); });
+    window.addEventListener('touchend', releaseDrag);
+    
+    document.querySelectorAll('.levelSelect').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            let lvl = e.currentTarget.getAttribute('data-level');
+            currentLevel = lvl;
+            document.querySelectorAll('.levelSelect').forEach(b => {
+                b.classList.remove('level-active');
+                b.style.opacity = '0.7';
+            });
+            e.currentTarget.classList.add('level-active');
+            e.currentTarget.style.opacity = '1';
+        });
+    });
+    document.getElementById('btnMedium').classList.add('level-active');
+    document.getElementById('btnMedium').style.opacity = '1';
+    
+    document.getElementById('startGameBtn').addEventListener('click', () => {
+        initGame(currentLevel);
+    });
+    document.getElementById('resetGameBtn').addEventListener('click', () => {
+        resetGameFull();
+    });
+    document.getElementById('aboutBtn').addEventListener('click', () => {
+        new bootstrap.Modal(document.getElementById('aboutModal')).show();
+    });
+    document.getElementById('rulesBtn').addEventListener('click', () => {
+        new bootstrap.Modal(document.getElementById('rulesModal')).show();
+    });
+    
+    function gameLoop() {
+        if(gameActive) updateProjectile();
+        drawCanvas();
+        requestAnimationFrame(gameLoop);
+    }
+    gameLoop();
+    updateUI();
+    drawCanvas();
+</script>
+</body>
+</html>
